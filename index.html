@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capture, Convert, Check</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #0a0a0b;
+            --bg-secondary: #111113;
+            --bg-tertiary: #18181b;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-muted: #52525b;
+            
+            --accent-problem: #f87171;
+            --accent-when: #60a5fa;
+            --accent-core: #a78bfa;
+            --accent-framework: #fbbf24;
+            --accent-capture: #22d3d1;
+            --accent-convert: #fb923c;
+            --accent-check: #4ade80;
+            --accent-mistakes: #f87171;
+            --accent-recap: #fbbf24;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        .slide-counter {
+            position: fixed;
+            top: 32px;
+            right: 40px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-muted);
+            z-index: 1000;
+            letter-spacing: 0.5px;
+        }
+        
+        .slide-counter .current {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        .chapter-nav {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            width: 260px;
+            background: linear-gradient(90deg, rgba(10,10,11,0.98) 0%, rgba(10,10,11,0.85) 100%);
+            padding: 60px 20px 40px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            border-right: 1px solid rgba(255,255,255,0.04);
+        }
+        
+        .chapter-nav h3 {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            padding-left: 14px;
+        }
+        
+        .chapter-item {
+            padding: 10px 14px;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .chapter-item:hover {
+            background: rgba(255,255,255,0.04);
+            color: var(--text-primary);
+        }
+        
+        .chapter-item.active {
+            background: rgba(255,255,255,0.06);
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        
+        .chapter-item .chapter-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        
+        .chapter-item.active .chapter-dot {
+            width: 7px;
+            height: 7px;
+        }
+        
+        .slides-container {
+            margin-left: 260px;
+            height: 100vh;
+            width: calc(100vw - 260px);
+            position: relative;
+        }
+        
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 60px 80px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+        
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .slide-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 24px;
+            opacity: 0.6;
+        }
+        
+        .slide h1 {
+            font-size: 52px;
+            font-weight: 600;
+            line-height: 1.15;
+            text-align: center;
+            max-width: 900px;
+            letter-spacing: -1px;
+        }
+        
+        .slide h2 {
+            font-size: 38px;
+            font-weight: 500;
+            line-height: 1.2;
+            text-align: center;
+            max-width: 800px;
+        }
+        
+        .slide p {
+            font-size: 18px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            text-align: center;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+        
+        .big-number {
+            font-size: 160px;
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -6px;
+        }
+        
+        .stat-label {
+            font-size: 22px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            margin-top: 12px;
+        }
+        
+        /* Cycle Diagram */
+        .cycle-diagram {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .cycle-node {
+            padding: 16px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            background: var(--bg-tertiary);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        
+        .cycle-arrow {
+            font-size: 20px;
+            color: var(--text-muted);
+        }
+        
+        /* Framework Visual */
+        .framework-visual {
+            display: flex;
+            align-items: center;
+            gap: 48px;
+            margin-top: 50px;
+        }
+        
+        .framework-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .framework-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 600;
+            border: 2px solid;
+            background: var(--bg-secondary);
+        }
+        
+        .framework-label {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        
+        .framework-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            max-width: 140px;
+            text-align: center;
+        }
+        
+        .framework-connector {
+            width: 60px;
+            height: 2px;
+            background: var(--text-muted);
+            opacity: 0.3;
+        }
+        
+        /* Prompt Display */
+        .prompt-container {
+            background: var(--bg-secondary);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 36px;
+            max-width: 880px;
+            width: 100%;
+            text-align: left;
+        }
+        
+        .prompt-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        
+        .prompt-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        
+        .prompt-title {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        
+        .prompt-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.75;
+            color: var(--text-secondary);
+        }
+        
+        .prompt-text .highlight {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        
+        .prompt-text .variable {
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.08);
+        }
+        
+        /* Transform Visual */
+        .transform-container {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-width: 820px;
+            width: 100%;
+        }
+        
+        .transform-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .transform-box {
+            padding: 20px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .transform-before {
+            background: var(--bg-tertiary);
+            border: 1px solid rgba(255,255,255,0.06);
+            color: var(--text-secondary);
+        }
+        
+        .transform-after {
+            background: var(--bg-secondary);
+            border: 1px solid;
+        }
+        
+        .transform-arrow-center {
+            font-size: 24px;
+            color: var(--text-muted);
+        }
+        
+        /* Checklist */
+        .checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 640px;
+            width: 100%;
+        }
+        
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 20px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        
+        .check-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        
+        .check-icon.pass {
+            background: rgba(74, 222, 128, 0.15);
+            color: #4ade80;
+        }
+        
+        .check-icon.fail {
+            background: rgba(248, 113, 113, 0.15);
+            color: #f87171;
+        }
+        
+        .checklist-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        
+        .checklist-item.highlight-fail {
+            border-color: rgba(248, 113, 113, 0.3);
+        }
+        
+        /* Mistakes Grid - 3 items */
+        .mistakes-row {
+            display: flex;
+            gap: 24px;
+            max-width: 960px;
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .mistake-card {
+            flex: 1;
+            max-width: 280px;
+            padding: 32px 28px;
+            background: var(--bg-secondary);
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        
+        .mistake-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 600;
+            background: rgba(248, 113, 113, 0.1);
+            color: #f87171;
+        }
+        
+        .mistake-text {
+            font-size: 16px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+        
+        /* Two Reasons */
+        .reasons-container {
+            display: flex;
+            gap: 32px;
+            margin-top: 32px;
+        }
+        
+        .reason-card {
+            flex: 1;
+            max-width: 340px;
+            padding: 32px;
+            background: var(--bg-secondary);
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .reason-number {
+            font-size: 48px;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .reason-title {
+            font-size: 18px;
+            font-weight: 500;
+        }
+        
+        .reason-fix {
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-top: auto;
+        }
+        
+        /* Examples Flow */
+        .examples-flow {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+            margin-top: 32px;
+        }
+        
+        .examples-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .example-card {
+            padding: 14px 20px;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.08);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .flow-arrow-large {
+            font-size: 32px;
+            color: var(--text-muted);
+        }
+        
+        .analysis-box {
+            padding: 28px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            border: 2px solid;
+            min-width: 260px;
+        }
+        
+        .analysis-title {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+        
+        .pattern-item {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        
+        .pattern-item:last-child {
+            border-bottom: none;
+        }
+        
+        /* Outcomes */
+        .outcomes-row {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-top: 40px;
+        }
+        
+        .outcome-box {
+            padding: 20px 28px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        
+        .outcome-or {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        /* Insight Box */
+        .insight-box {
+            padding: 28px 36px;
+            background: var(--bg-secondary);
+            border-left: 4px solid var(--current-accent);
+            border-radius: 0 10px 10px 0;
+            max-width: 680px;
+            margin-top: 32px;
+        }
+        
+        .insight-text {
+            font-size: 20px;
+            font-weight: 400;
+            line-height: 1.5;
+        }
+        
+        /* Recap Flow */
+        .recap-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            max-width: 760px;
+        }
+        
+        .recap-step {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+        
+        .recap-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        
+        .recap-content {
+            padding-top: 6px;
+        }
+        
+        .recap-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        
+        .recap-desc {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        
+        /* Convert Step - Redesigned Flow */
+        .convert-flow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+            margin-top: 40px;
+        }
+        
+        .convert-top {
+            display: flex;
+            align-items: center;
+            gap: 48px;
+        }
+        
+        .convert-number-block {
+            text-align: center;
+        }
+        
+        .convert-big-num {
+            font-size: 96px;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .convert-num-label {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+        
+        .convert-arrow-down {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .convert-arrow-text {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        
+        .convert-arrow-svg {
+            width: 24px;
+            height: 50px;
+        }
+        
+        .must-pass-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .must-pass-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        
+        .must-pass-desc {
+            font-size: 15px;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+        
+        .criteria-row {
+            display: flex;
+            gap: 16px;
+        }
+        
+        .criteria-card {
+            padding: 18px 24px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            border: 2px solid;
+            font-size: 14px;
+            max-width: 260px;
+            text-align: center;
+        }
+        
+        /* Utilities */
+        .mt-16 { margin-top: 16px; }
+        .mt-24 { margin-top: 24px; }
+        .mt-32 { margin-top: 32px; }
+        .mt-40 { margin-top: 40px; }
+        
+        [data-chapter="problem"] { --current-accent: var(--accent-problem); }
+        [data-chapter="when"] { --current-accent: var(--accent-when); }
+        [data-chapter="core"] { --current-accent: var(--accent-core); }
+        [data-chapter="framework"] { --current-accent: var(--accent-framework); }
+        [data-chapter="capture"] { --current-accent: var(--accent-capture); }
+        [data-chapter="convert"] { --current-accent: var(--accent-convert); }
+        [data-chapter="check"] { --current-accent: var(--accent-check); }
+        [data-chapter="mistakes"] { --current-accent: var(--accent-mistakes); }
+        [data-chapter="recap"] { --current-accent: var(--accent-recap); }
+        
+        .accent-text { color: var(--current-accent); }
+        .accent-border { border-color: var(--current-accent); }
+        
+        .keyboard-hint {
+            position: fixed;
+            bottom: 24px;
+            right: 40px;
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .key {
+            padding: 4px 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="slide-counter">
+        <span class="current" id="currentSlide">1</span>/<span id="totalSlides">18</span>
+    </div>
+    
+    <nav class="chapter-nav">
+        <h3>Chapters</h3>
+        <div class="chapter-item active" data-chapter-nav="problem">
+            <span class="chapter-dot" style="background: var(--accent-problem);"></span>
+            The Problem
+        </div>
+        <div class="chapter-item" data-chapter-nav="core">
+            <span class="chapter-dot" style="background: var(--accent-core);"></span>
+            The Core Issue
+        </div>
+        <div class="chapter-item" data-chapter-nav="when">
+            <span class="chapter-dot" style="background: var(--accent-when);"></span>
+            When You Need This
+        </div>
+        <div class="chapter-item" data-chapter-nav="framework">
+            <span class="chapter-dot" style="background: var(--accent-framework);"></span>
+            The Framework
+        </div>
+        <div class="chapter-item" data-chapter-nav="capture">
+            <span class="chapter-dot" style="background: var(--accent-capture);"></span>
+            Step 1: Capture
+        </div>
+        <div class="chapter-item" data-chapter-nav="convert">
+            <span class="chapter-dot" style="background: var(--accent-convert);"></span>
+            Step 2: Convert
+        </div>
+        <div class="chapter-item" data-chapter-nav="check">
+            <span class="chapter-dot" style="background: var(--accent-check);"></span>
+            Step 3: Check
+        </div>
+        <div class="chapter-item" data-chapter-nav="mistakes">
+            <span class="chapter-dot" style="background: var(--accent-mistakes);"></span>
+            Common Mistakes
+        </div>
+        <div class="chapter-item" data-chapter-nav="recap">
+            <span class="chapter-dot" style="background: var(--accent-recap);"></span>
+            Recap
+        </div>
+    </nav>
+    
+    <div class="keyboard-hint">
+        <span class="key">←</span>
+        <span class="key">→</span>
+        to navigate
+    </div>
+    
+    <div class="slides-container">
+        
+        <!-- ========== SLIDE 1: THE PROBLEM - The Cycle ========== -->
+        <div class="slide active" data-chapter="problem" data-slide="1">
+            <span class="slide-label accent-text">The Problem</span>
+            <div class="cycle-diagram">
+                <div class="cycle-node">Ask AI</div>
+                <span class="cycle-arrow">→</span>
+                <div class="cycle-node">Get Output</div>
+                <span class="cycle-arrow">→</span>
+                <div class="cycle-node" style="border-color: var(--accent-problem); color: var(--accent-problem);">"Not Right"</div>
+                <span class="cycle-arrow">→</span>
+                <div class="cycle-node">Tweak</div>
+                <span class="cycle-arrow">→</span>
+                <div class="cycle-node" style="opacity: 0.4;">Repeat...</div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 2: THE PROBLEM - Two Outcomes ========== -->
+        <div class="slide" data-chapter="problem" data-slide="2">
+            <span class="slide-label accent-text">The Problem</span>
+            <h2>Two Outcomes</h2>
+            <div class="outcomes-row">
+                <div class="outcome-box" style="background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.3);">
+                    <span style="font-size: 22px;">🚫</span>
+                    Give up and write it yourself
+                </div>
+                <div class="outcome-or">or</div>
+                <div class="outcome-box" style="background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.3);">
+                    <span style="font-size: 22px;">😔</span>
+                    Settle for mediocre
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 3: CORE ISSUE - The Disease ========== -->
+        <div class="slide" data-chapter="core" data-slide="3">
+            <span class="slide-label accent-text">The Core Issue</span>
+            <h2>Better prompts treat the <span style="text-decoration: line-through; opacity: 0.4;">symptom</span></h2>
+            <div class="insight-box">
+                <p class="insight-text">The disease: you've <span class="accent-text">never defined</span> what "good" means for this specific task.</p>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 4: WHEN YOU NEED THIS ========== -->
+        <div class="slide" data-chapter="when" data-slide="4">
+            <span class="slide-label accent-text">When You Need This</span>
+            <h2>For <span class="accent-text">Recurring</span> AI Systems</h2>
+            <p class="mt-16">Not casual use. For things you'll use repeatedly.</p>
+            <div style="display: flex; gap: 24px; margin-top: 40px;">
+                <div style="padding: 20px 28px; background: var(--bg-secondary); border-radius: 10px; border: 1px solid rgba(96, 165, 250, 0.3);">
+                    <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">ChatGPT</div>
+                    <div style="font-size: 16px; font-weight: 500;">Projects</div>
+                </div>
+                <div style="padding: 20px 28px; background: var(--bg-secondary); border-radius: 10px; border: 1px solid rgba(96, 165, 250, 0.3);">
+                    <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">Claude</div>
+                    <div style="font-size: 16px; font-weight: 500;">Projects</div>
+                </div>
+                <div style="padding: 20px 28px; background: var(--bg-secondary); border-radius: 10px; border: 1px solid rgba(96, 165, 250, 0.3);">
+                    <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">Gemini</div>
+                    <div style="font-size: 16px; font-weight: 500;">Gems</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 5: THE FRAMEWORK ========== -->
+        <div class="slide" data-chapter="framework" data-slide="5">
+            <span class="slide-label accent-text">The Framework</span>
+            <h1>Capture, Convert, Check</h1>
+            <div class="framework-visual">
+                <div class="framework-step">
+                    <div class="framework-circle" style="border-color: var(--accent-capture); color: var(--accent-capture);">C</div>
+                    <div class="framework-label">Capture</div>
+                    <div class="framework-desc">Extract hidden criteria from best work</div>
+                </div>
+                <div class="framework-connector"></div>
+                <div class="framework-step">
+                    <div class="framework-circle" style="border-color: var(--accent-convert); color: var(--accent-convert);">C</div>
+                    <div class="framework-label">Convert</div>
+                    <div class="framework-desc">Turn into binary yes/no questions</div>
+                </div>
+                <div class="framework-connector"></div>
+                <div class="framework-step">
+                    <div class="framework-circle" style="border-color: var(--accent-check); color: var(--accent-check);">C</div>
+                    <div class="framework-label">Check</div>
+                    <div class="framework-desc">Test outputs, improve prompts</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 6: STEP 1 CAPTURE - Title ========== -->
+        <div class="slide" data-chapter="capture" data-slide="6">
+            <span class="slide-label accent-text">Step 1</span>
+            <h1 class="accent-text">Capture</h1>
+        </div>
+        
+        <!-- ========== SLIDE 7: STEP 1 CAPTURE - Examples ========== -->
+        <div class="slide" data-chapter="capture" data-slide="7">
+            <span class="slide-label accent-text">Step 1: Capture</span>
+            <h2>Gather <span class="accent-text">3-5</span> examples of your best work</h2>
+            <div class="examples-flow">
+                <div class="examples-stack">
+                    <div class="example-card">Best Proposal #1</div>
+                    <div class="example-card">Best Proposal #2</div>
+                    <div class="example-card">Best Proposal #3</div>
+                </div>
+                <div class="flow-arrow-large">→</div>
+                <div class="analysis-box accent-border">
+                    <div class="analysis-title accent-text">AI Identifies</div>
+                    <div class="pattern-item">Pattern 1</div>
+                    <div class="pattern-item">Pattern 2</div>
+                    <div class="pattern-item">Pattern 3</div>
+                    <div class="pattern-item">...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 8: STEP 1 CAPTURE - Prompt ========== -->
+        <div class="slide" data-chapter="capture" data-slide="8">
+            <span class="slide-label accent-text">Step 1: Capture</span>
+            <div class="prompt-container">
+                <div class="prompt-header">
+                    <div class="prompt-icon" style="background: rgba(34, 211, 209, 0.15); color: var(--accent-capture);">→</div>
+                    <div class="prompt-title accent-text">The Capture Prompt</div>
+                </div>
+                <div class="prompt-text">
+                    I'm giving you three examples of <span class="variable">[proposals/emails/reports]</span> that I consider excellent.<br><br>
+                    Analyze them and identify:<br>
+                    <span class="highlight">• What specific criteria do ALL of these meet?</span><br>
+                    <span class="highlight">• What patterns make them good?</span><br><br>
+                    Be extremely specific and concrete.<br><br>
+                    Give me specific, observable criteria like:<br>
+                    <span class="highlight">"opens with a direct statement of the client's problem"</span><br>
+                    <span class="highlight">"keeps paragraphs under four sentences"</span><br><br>
+                    <span style="color: var(--accent-capture);">Output format</span><br>
+                    Provide back the top 5 criteria in simple terms. Only share 1-2 brief sentences each.
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 9: STEP 1 CAPTURE - Real Patterns ========== -->
+        <div class="slide" data-chapter="capture" data-slide="9">
+            <span class="slide-label accent-text">Step 1: Capture</span>
+            <h2 style="font-size: 26px; margin-bottom: 28px;">Real Patterns Discovered</h2>
+            <div style="display: flex; flex-direction: column; gap: 14px; max-width: 680px;">
+                <div style="padding: 18px 22px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-capture);">
+                    <div style="font-size: 14px; color: var(--text-secondary);">"Every proposal opens by restating the client's specific challenge <span class="accent-text">using their own words</span>."</div>
+                </div>
+                <div style="padding: 18px 22px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-capture);">
+                    <div style="font-size: 14px; color: var(--text-secondary);">"You always include exactly <span class="accent-text">three pricing options</span>. Never two. Never four."</div>
+                </div>
+                <div style="padding: 18px 22px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-capture);">
+                    <div style="font-size: 14px; color: var(--text-secondary);">"Each proposal includes a timeline with <span class="accent-text">specific dates</span>, not vague timeframes."</div>
+                </div>
+                <div style="padding: 18px 22px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-capture);">
+                    <div style="font-size: 14px; color: var(--text-secondary);">"You always end with a <span class="accent-text">single, clear next step</span> for the client."</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 10: STEP 2 CONVERT - Title ========== -->
+        <div class="slide" data-chapter="convert" data-slide="10">
+            <span class="slide-label accent-text">Step 2</span>
+            <h1 class="accent-text">Convert</h1>
+            <div class="insight-box">
+                <p class="insight-text">Scales create debates. <span class="accent-text">Binary eliminates gray area.</span><br>Pass or fail. No negotiating with yourself.</p>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 11: STEP 2 CONVERT - Prompt ========== -->
+        <div class="slide" data-chapter="convert" data-slide="11">
+            <span class="slide-label accent-text">Step 2: Convert</span>
+            <div class="prompt-container">
+                <div class="prompt-header">
+                    <div class="prompt-icon" style="background: rgba(251, 146, 60, 0.15); color: var(--accent-convert);">→</div>
+                    <div class="prompt-title accent-text">The Convert Prompt</div>
+                </div>
+                <div class="prompt-text">
+                    Now convert each of these criteria into a <span class="highlight">yes-or-no question</span>.<br><br>
+                    Each question should be answerable with <span style="color: var(--accent-convert);">only 'yes' or 'no'</span>—no middle ground.<br><br>
+                    The question should be specific enough that <span class="highlight">two different people</span> evaluating the same output would give <span class="highlight">the same answer</span>.
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 12: STEP 2 CONVERT - Transformation ========== -->
+        <div class="slide" data-chapter="convert" data-slide="12">
+            <span class="slide-label accent-text">Step 2: Convert</span>
+            <h2 style="font-size: 22px; margin-bottom: 32px;">The Transformation</h2>
+            <div class="transform-container">
+                <div class="transform-row">
+                    <div class="transform-box transform-before">"Includes clear next steps"</div>
+                    <div class="transform-arrow-center">→</div>
+                    <div class="transform-box transform-after accent-border">"Does it include at least <span class="accent-text">3 specific next steps</span>, each with an owner?"</div>
+                </div>
+                <div class="transform-row">
+                    <div class="transform-box transform-before">"Addresses the main question"</div>
+                    <div class="transform-arrow-center">→</div>
+                    <div class="transform-box transform-after accent-border">"Does the <span class="accent-text">first paragraph</span> directly answer what was asked?"</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 13: STEP 2 CONVERT - 6-8 + Must Pass (Redesigned) ========== -->
+        <div class="slide" data-chapter="convert" data-slide="13">
+            <span class="slide-label accent-text">Step 2: Convert</span>
+            <div class="convert-flow">
+                <div class="convert-number-block">
+                    <div class="convert-big-num accent-text">6-8</div>
+                    <div class="convert-num-label">items in your checklist</div>
+                </div>
+                
+                <div class="convert-arrow-down">
+                    <div class="convert-arrow-text">mark 2-3 as</div>
+                    <svg class="convert-arrow-svg" viewBox="0 0 24 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 0 L12 42 M4 34 L12 46 L20 34" stroke="url(#arrowGradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs>
+                            <linearGradient id="arrowGradient" x1="12" y1="0" x2="12" y2="50" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#52525b"/>
+                                <stop offset="100%" stop-color="#fb923c"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                
+                <div class="must-pass-section">
+                    <div class="must-pass-badge" style="background: rgba(251, 146, 60, 0.15); color: var(--accent-convert);">
+                        ⚡ Must Pass
+                    </div>
+                    <div class="must-pass-desc">Non-negotiables. Fail any one = instant redo.</div>
+                    <div class="criteria-row">
+                        <div class="criteria-card accent-border">"Does it include specific pricing?"</div>
+                        <div class="criteria-card accent-border">"Does it restate the client's problem?"</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 14: STEP 3 CHECK - Title ========== -->
+        <div class="slide" data-chapter="check" data-slide="14">
+            <span class="slide-label accent-text">Step 3</span>
+            <h1 class="accent-text">Check</h1>
+            <div style="display: flex; align-items: center; gap: 24px; margin-top: 40px;">
+                <div style="padding: 20px 28px; background: var(--bg-secondary); border-radius: 10px; text-align: center;">
+                    <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">Run</div>
+                    <div style="font-size: 16px;">Prompt</div>
+                </div>
+                <div style="font-size: 20px; color: var(--text-muted);">→</div>
+                <div style="padding: 20px 28px; background: var(--bg-secondary); border-radius: 10px; text-align: center;">
+                    <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">Get</div>
+                    <div style="font-size: 16px;">Output</div>
+                </div>
+                <div style="font-size: 20px; color: var(--text-muted);">→</div>
+                <div style="padding: 20px 28px; background: var(--bg-secondary); border-radius: 10px; border: 2px solid var(--accent-check); text-align: center;">
+                    <div style="font-size: 12px; color: var(--accent-check); margin-bottom: 6px;">Evaluate</div>
+                    <div style="font-size: 16px;">Checklist</div>
+                </div>
+            </div>
+            <p class="mt-32" style="font-size: 16px;">Hesitate more than <span class="accent-text">3 seconds</span>? Mark it No.</p>
+        </div>
+        
+        <!-- ========== SLIDE 15: STEP 3 CHECK - Two Reasons ========== -->
+        <div class="slide" data-chapter="check" data-slide="15">
+            <span class="slide-label accent-text">Step 3: Check</span>
+            <h2 style="margin-bottom: 16px;">Why did AI miss this?</h2>
+            <div class="reasons-container">
+                <div class="reason-card">
+                    <div class="reason-number accent-text">1</div>
+                    <div class="reason-title">You forgot to mention it</div>
+                    <div class="reason-fix" style="background: rgba(74, 222, 128, 0.1); color: var(--accent-check);">Fix: Add it to your prompt</div>
+                </div>
+                <div class="reason-card">
+                    <div class="reason-number accent-text">2</div>
+                    <div class="reason-title">Not enough context</div>
+                    <div class="reason-fix" style="background: rgba(74, 222, 128, 0.1); color: var(--accent-check);">Fix: Add an example or info</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 16: STEP 3 CHECK - Example Checklist ========== -->
+        <div class="slide" data-chapter="check" data-slide="16">
+            <span class="slide-label accent-text">Step 3: Check</span>
+            <h2 style="font-size: 22px; margin-bottom: 24px;">Example: Follow-up Email</h2>
+            <div class="checklist">
+                <div class="checklist-item">
+                    <div class="check-icon pass">✓</div>
+                    <div class="checklist-text">Opens with appreciation for their time?</div>
+                </div>
+                <div class="checklist-item">
+                    <div class="check-icon pass">✓</div>
+                    <div class="checklist-text">Summarizes key discussion points?</div>
+                </div>
+                <div class="checklist-item highlight-fail">
+                    <div class="check-icon fail">✗</div>
+                    <div class="checklist-text">Includes ALL action items from the call?</div>
+                </div>
+                <div class="checklist-item highlight-fail">
+                    <div class="check-icon fail">✗</div>
+                    <div class="checklist-text">Has deadlines for each action item?</div>
+                </div>
+                <div class="checklist-item">
+                    <div class="check-icon pass">✓</div>
+                    <div class="checklist-text">Uses their company name, not generic?</div>
+                </div>
+                <div class="checklist-item">
+                    <div class="check-icon pass">✓</div>
+                    <div class="checklist-text">Under 200 words?</div>
+                </div>
+            </div>
+            <div style="margin-top: 20px; font-size: 16px;"><span style="color: var(--accent-check);">4/6</span> <span style="color: var(--text-muted);">— Two failures to fix</span></div>
+        </div>
+        
+        <!-- ========== SLIDE 17: MISTAKES ========== -->
+        <div class="slide" data-chapter="mistakes" data-slide="17">
+            <span class="slide-label accent-text">Common Mistakes</span>
+            <h2 style="margin-bottom: 40px;">3 Mistakes to Avoid</h2>
+            <div class="mistakes-row">
+                <div class="mistake-card">
+                    <div class="mistake-number">1</div>
+                    <div class="mistake-text">Checklist <span class="accent-text">too long</span><br><span style="font-size: 13px; opacity: 0.7;">Over 8 items = skipped</span></div>
+                </div>
+                <div class="mistake-card">
+                    <div class="mistake-number">2</div>
+                    <div class="mistake-text">Keeping <span class="accent-text">vague criteria</span><br><span style="font-size: 13px; opacity: 0.7;">If two people could disagree, rewrite</span></div>
+                </div>
+                <div class="mistake-card">
+                    <div class="mistake-number">3</div>
+                    <div class="mistake-text">No <span class="accent-text">Must Pass</span> markers<br><span style="font-size: 13px; opacity: 0.7;">Not all failures are equal</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== SLIDE 18: RECAP ========== -->
+        <div class="slide" data-chapter="recap" data-slide="18">
+            <span class="slide-label accent-text">Recap</span>
+            <div class="recap-flow">
+                <div class="recap-step">
+                    <div class="recap-icon" style="background: rgba(34, 211, 209, 0.15); color: var(--accent-capture);">1</div>
+                    <div class="recap-content">
+                        <div class="recap-title" style="color: var(--accent-capture);">Capture</div>
+                        <div class="recap-desc">Give AI your best examples → Extract hidden criteria</div>
+                    </div>
+                </div>
+                <div class="recap-step">
+                    <div class="recap-icon" style="background: rgba(251, 146, 60, 0.15); color: var(--accent-convert);">2</div>
+                    <div class="recap-content">
+                        <div class="recap-title" style="color: var(--accent-convert);">Convert</div>
+                        <div class="recap-desc">Turn into binary yes/no → Mark 2-3 as Must Pass</div>
+                    </div>
+                </div>
+                <div class="recap-step">
+                    <div class="recap-icon" style="background: rgba(74, 222, 128, 0.15); color: var(--accent-check);">3</div>
+                    <div class="recap-content">
+                        <div class="recap-title" style="color: var(--accent-check);">Check</div>
+                        <div class="recap-desc">Test against checklist → Every "no" improves your prompt</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+    
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const chapterItems = document.querySelectorAll('.chapter-item');
+        const currentSlideEl = document.getElementById('currentSlide');
+        const totalSlidesEl = document.getElementById('totalSlides');
+        
+        let currentSlide = 0;
+        totalSlidesEl.textContent = slides.length;
+        
+        const chapterFirstSlides = {};
+        slides.forEach((slide, index) => {
+            const chapter = slide.dataset.chapter;
+            if (!chapterFirstSlides[chapter]) {
+                chapterFirstSlides[chapter] = index;
+            }
+        });
+        
+        function updateSlide(index) {
+            if (index < 0) index = 0;
+            if (index >= slides.length) index = slides.length - 1;
+            
+            slides.forEach((slide, i) => {
+                slide.classList.toggle('active', i === index);
+            });
+            
+            currentSlideEl.textContent = index + 1;
+            
+            const currentChapter = slides[index].dataset.chapter;
+            chapterItems.forEach(item => {
+                const itemChapter = item.dataset.chapterNav;
+                item.classList.toggle('active', itemChapter === currentChapter);
+            });
+            
+            currentSlide = index;
+        }
+        
+        // Only arrow key navigation - no click
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                updateSlide(currentSlide + 1);
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                updateSlide(currentSlide - 1);
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                updateSlide(0);
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                updateSlide(slides.length - 1);
+            }
+        });
+        
+        // Chapter navigation click still works
+        chapterItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const chapter = item.dataset.chapterNav;
+                if (chapterFirstSlides[chapter] !== undefined) {
+                    updateSlide(chapterFirstSlides[chapter]);
+                }
+            });
+        });
+        
+        updateSlide(0);
+    </script>
+</body>
+</html>
